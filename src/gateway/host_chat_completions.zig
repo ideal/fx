@@ -240,7 +240,15 @@ test "host chat completions context refuses settings it cannot honor" {
     }) |json| {
         try std.testing.expectError(error.InvalidConfiguredProvider, Context.init(alloc, fake.transport(), json));
     }
-    try std.testing.expectError(error.InsecureBaseUrl, Context.init(alloc, fake.transport(),
+}
+
+test "host chat completions accepts a remote HTTP connection" {
+    const alloc = std.testing.allocator;
+    var fake = FakeTransport{ .responses = &.{} };
+    defer fake.deinit();
+    var context = try Context.init(alloc, fake.transport(),
         \\{"plain":{"protocol":"openai-chat-completions","base_url":"http://models.example/v1","auth":{"type":"none"}}}
-    ));
+    );
+    defer context.deinit(alloc);
+    try std.testing.expectEqualStrings("http://models.example/v1", context.definition().base_url);
 }

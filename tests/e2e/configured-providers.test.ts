@@ -108,6 +108,19 @@ describe("configured providers", () => {
     } finally { server.stop(true); f.close(); }
   }, 25000);
 
+  test("a remote HTTP connection warns without blocking status or polluting JSON output", async () => {
+    const f = fixture();
+    try {
+      f.settings.providers.local.base_url = "http://example.com/v1";
+      f.save();
+      const result = await runFx(["status", "--json"], { cwd: f.workspace, env: f.env });
+      expect(result.code).toBe(0);
+      expect(result.stderr).toContain("warning: base_url uses HTTP outside localhost; requests and credentials are sent without encryption. Use HTTPS when possible.");
+      expect(JSON.parse(result.stdout).provider_endpoint).toBe(f.settings.providers.local.base_url);
+      expect(f.requests).toEqual([]);
+    } finally { f.close(); }
+  });
+
   test("reasoning-only completion after silent tools reaches the continuation request", async () => {
     let calls = 0;
     const f = fixture(body => {
